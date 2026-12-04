@@ -1,0 +1,23 @@
+{
+  "name": "mile-high-retro-pc",
+  "version": "0.1.0",
+  "description": "Mile High Retro + PC: storefront, eBay-forwarding listings, admin portal, contact inbox",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "nodemailer": "^6.9.16"
+  },
+  "directories": {
+    "lib": "lib"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}
