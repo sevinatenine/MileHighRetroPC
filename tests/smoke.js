@@ -25,6 +25,7 @@ global.fetch = async (url, opts = {}) => {
   if (u.startsWith('http://127.0.0.1')) return realFetch(url, opts);
   if (u.startsWith('https://discord.com/api/webhooks/')) { calls.discord.push(JSON.parse(opts.body)); return new Response(null, { status: 204 }); }
   if (u.includes('/identity/v1/oauth2/token')) { calls.token.push(Object.fromEntries(new URLSearchParams(opts.body))); return json({ access_token: 'AT', expires_in: 7200, refresh_token: 'RT-secret', refresh_token_expires_in: 47304000 }); }
+  if (u.includes('/shipping_fulfillment')) { calls.shipLookups = (calls.shipLookups || 0) + 1; return json({ fulfillments: [{ shipmentTrackingNumber: '9400111899223197428490', shippingCarrierCode: 'USPS' }] }); }
   if (u.includes('/sell/fulfillment/v1/order')) { calls.orders++; return json({ orders: ebayOrders }); }
   if (u.includes('/buy/browse/v1/item/get_item_by_legacy_id')) { calls.browse++; return json({ title: 'Super Nintendo Console', price: { value: '89.99' }, image: { imageUrl: 'https://i.ebayimg.com/x.jpg' }, condition: 'Used', shortDescription: 'Works.' }); }
   throw new Error('unexpected fetch: ' + u);
@@ -134,7 +135,7 @@ const events = () => fake.tables.listing_events;
   r = await http('GET', '/admin/ebay/connect'); ok(r.status === 302 && r.loc.startsWith('https://auth.ebay.com/oauth2/authorize?') && r.loc.includes('redirect_uri=Test-RuName') && r.loc.includes('sell.fulfillment.readonly'), 'connect redirects to eBay consent with RuName + read-only scope');
   const state = new URL(r.loc).searchParams.get('state');
   r = await http('GET', '/admin/ebay/callback?code=abc&state=forged'); ok(r.loc.includes('bad='), 'callback rejects a forged state');
-  ebayOrders = [{ orderId: '10-1', creationDate: '2026-12-10T10:00:00.000Z', buyer: { username: 'oldbuyer' }, orderPaymentStatus: 'PAID', cancelStatus: { cancelState: 'NONE_REQUESTED' }, pricingSummary: { total: { value: '99.50', currency: 'USD' } }, lineItems: [{ legacyItemId: '123456789012', title: 'N64 Console', quantity: 1, total: { value: '99.50' } }] }];
+  ebayOrders = [{ orderId: '10-1', creationDate: '2026-12-10T10:00:00.000Z', buyer: { username: 'oldbuyer' }, orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED', cancelStatus: { cancelState: 'NONE_REQUESTED' }, pricingSummary: { total: { value: '99.50', currency: 'USD' } }, lineItems: [{ legacyItemId: '123456789012', title: 'N64 Console', quantity: 1, total: { value: '99.50' } }] }];
   const discordBefore = calls.discord.length;
   r = await http('GET', `/admin/ebay/callback?code=abc&state=${encodeURIComponent(state)}`);
   ok(r.loc.startsWith('/admin/integrations?ok='), 'callback accepts valid state and connects');
@@ -153,6 +154,37 @@ const events = () => fake.tables.listing_events;
   const n = calls.discord.length; s = await ebay.syncOrders(); ok(s.sales === 0 && calls.discord.length === n, 'second sync does not re-alert');
   ebayOrders[1].cancelStatus.cancelState = 'CANCELED'; await ebay.syncOrders();
   ok(calls.discord.some(c => c.embeds[0].title.includes('cancelled')), 'cancellation alert');
+
+  section('package tracking');
+  const shipping = require('../lib/shipping');
+  ok(shipping.detectCarrier('1Z999AA10123456784') === 'ups' && shipping.detectCarrier('TBA123456789012') === 'amazon' && shipping.detectCarrier('9400111899223197428490') === 'usps', 'carrier detection');
+  ok(shipping.extractTracking('Your order shipped! UPS 1Z999AA10123456784, order #114-1234567-8901234, also TBA123456789012').length === 2, 'extractor finds tracking numbers, ignores order numbers');
+  // the sold N64 was already shipped on eBay: its tracking number was imported during the sync above
+  const imported = fake.tables.shipments.find(x => x.ebay_order_id === '10-1');
+  ok(imported && imported.direction === 'outgoing' && imported.carrier === 'usps' && imported.source === 'ebay', 'shipped eBay order imports its tracking number');
+  ok(calls.shipLookups === 1, 'imported once, not re-fetched on later syncs');
+  r = await http('GET', '/admin/shipments'); ok(r.status === 200 && r.text.includes('Needs shipping') && r.text.includes('tools.usps.com'), 'shipments page lists tracking link');
+  r = await adminPost('/admin/shipments', { direction: 'incoming', carrier: 'auto', trackingNumber: '1Z999AA10123456784', label: 'RAM from Amazon' }, '/admin/shipments');
+  ok(r.status === 303 && fake.tables.shipments.find(x => x.tracking_number === '1Z999AA10123456784').carrier === 'ups', 'add incoming package with auto-detected carrier');
+  r = await adminPost('/admin/shipments', { direction: 'incoming', trackingNumber: '1Z999AA10123456784' }, '/admin/shipments'); ok(r.status === 400 && r.text.includes('already on the list'), 'duplicate tracking number rejected');
+  r = await adminPost('/admin/shipments', { direction: 'incoming', trackingNumber: 'ab' }, '/admin/shipments'); ok(r.status === 400, 'bad tracking number rejected');
+  r = await adminPost('/admin/shipments/paste', { text: 'Walmart: your package shipped, tracking TBA987654321098 and 1Z999AA10123456784', label: 'Walmart order' }, '/admin/shipments');
+  ok(r.status === 303 && fake.tables.shipments.some(x => x.tracking_number === 'TBA987654321098' && x.carrier === 'amazon' && x.source === 'pasted'), 'paste import adds new numbers');
+  ok(fake.tables.shipments.filter(x => x.tracking_number === '1Z999AA10123456784').length === 1, 'paste import skips already-tracked numbers');
+  const pk = fake.tables.shipments.find(x => x.tracking_number === '1Z999AA10123456784');
+  const dBefore = calls.discord.length;
+  r = await adminPost(`/admin/shipments/${pk.id}`, { status: 'delivered' }, '/admin/shipments');
+  ok(fake.tables.shipments.find(x => x.id === pk.id).status === 'delivered' && fake.tables.shipments.find(x => x.id === pk.id).delivered_at, 'mark delivered stores the time');
+  ok(calls.discord.length === dBefore + 1 && calls.discord[dBefore].embeds[0].title.includes('Delivered'), 'delivery posts to Discord');
+  // unshipped paid order older than 48h triggers one alert
+  await db.saveOrder({ ebayOrderId: '99-1', buyer: 'slowbuyer', total: 40, currency: 'USD', paymentStatus: 'PAID', cancelled: false, fulfillmentStatus: 'NOT_STARTED', orderedAt: new Date(Date.now() - 5 * 86400e3).toISOString(), notified: true, items: [{ itemId: null, title: 'SNES controller', qty: 1, price: 40 }] });
+  r = await http('GET', '/admin/shipments'); ok(r.text.includes('SNES controller'), 'unshipped order appears under Needs shipping');
+  const sb = calls.discord.length; let sh = await jobs.checkShipping();
+  ok(sh.alerts === 1 && calls.discord[sb].embeds[0].title.includes('needs shipping'), 'late-to-ship alert sent');
+  sh = await jobs.checkShipping(); ok(sh.alerts === 0, 'late-to-ship alert is not repeated');
+  r = await adminPost('/admin/shipments', { direction: 'outgoing', status: 'shipped', ebayOrderId: '99-1', trackingNumber: '9400111899223197428499', label: 'SNES controller' }, '/admin/shipments');
+  r = await http('GET', '/admin/shipments'); ok(!r.text.includes('SNES controller</strong><br><small>slowbuyer'), 'adding tracking clears it from Needs shipping');
+  r = await http('GET', '/admin'); ok(r.status === 200 && r.text.includes('incoming packages'), 'dashboard shows package counts');
 
   section('hot items');
   const hotListing = fake.tables.listings.find(l => l.status === 'active');

@@ -13,8 +13,9 @@ const DEFAULTS = {
   settings: () => ({ updated_at: now() }),
   alert_log: () => ({ created_at: now() }),
   rate_limits: () => ({ id: ++seq, created_at: now() }),
+  shipments: () => ({ id: crypto.randomUUID(), carrier: 'other', label: '', ebay_order_id: null, expected_date: null, delivered_at: null, source: 'manual', created_at: now(), updated_at: now() }),
 };
-const UNIQUE = { admins: ['username'], listings: ['ebay_item_id'], alert_log: ['key'], settings: ['key'], ebay_orders: ['ebay_order_id'] };
+const UNIQUE = { admins: ['username'], listings: ['ebay_item_id'], alert_log: ['key'], settings: ['key'], ebay_orders: ['ebay_order_id'], shipments: ['tracking_number'] };
 const clone = x => JSON.parse(JSON.stringify(x));
 
 function createFake() {

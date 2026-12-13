@@ -52,3 +52,13 @@ code { background: var(--plastic); padding: 0 .3em; }
 .stats > div { background: var(--snow); border: 2px solid var(--ink); border-radius: 2px; padding: 1rem 1.25rem; }
 .stats small { display: block; color: var(--muted); font-size: .85rem; }
 .content ul:not(.notifs) { padding-left: 1.2rem; }
+
+.pill.delivered { background: #cfe8d6; }
+.pill.exception { background: #e8cfcf; }
+.pill.shipped, .pill.in_transit, .pill.out_for_delivery { background: #d6e2f3; }
+.pill.pending { background: var(--plastic); }
+.inline-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.inline-form input, .inline-form select, .row-actions select { width: auto; min-width: 8rem; padding: .35rem .5rem; }
+.row-actions { white-space: normal; }
+.row-actions form { display: inline-flex; gap: .4rem; align-items: center; margin: 0 .5rem .25rem 0; }
+h2 small { font-weight: 400; color: var(--muted); }

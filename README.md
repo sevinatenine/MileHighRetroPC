@@ -44,6 +44,13 @@ Notes:
 - The eBay connection lasts about 18 months; the dashboard and weekly report warn you 30 days ahead.
 - "Fill from eBay link" and bulk import use eBay's Browse API. eBay sometimes limits it for new developer accounts; if it is refused, the form says so and you fill it in by hand.
 
+## Package tracking (Admin > Shipments)
+Run `supabase/add-shipments.sql` once in the Supabase SQL Editor (new installs get it from `schema.sql`).
+- **Outgoing:** when you mark an eBay order shipped, its tracking number is imported automatically (read-only; same eBay connection). Paid orders with no tracking show under "Needs shipping", and you get a Discord alert once an order has gone 48 hours without it (`SHIP_ALERT_HOURS`).
+- **Incoming** (Amazon, Walmart, other eBay sellers, parts, anything): paste a shipping email or order page into "Paste a shipping email" and tracking numbers are picked out (UPS, USPS, Amazon `TBA`, FedEx Ground), or add one by number. FedEx 12-digit, DHL and others are added with "Add a package".
+- Each tracking number links to the carrier's page. Status is updated by you (dropdown) because live carrier lookups need a paid tracking API; "Delivered" posts to Discord.
+- The weekly report and dashboard show to-ship / outgoing / incoming counts.
+
 ## What's here
 - Public: Home, Consoles, PC building, Repair, About, Contact, plus a page per listing (structured data, sitemap.xml, robots.txt).
 - "Buy on eBay" goes through `/go/<id>` so clicks are counted, then redirects to eBay. Bots are ignored; visitors are counted with a daily-rotating hash, no IPs stored.
