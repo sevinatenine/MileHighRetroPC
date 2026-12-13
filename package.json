@@ -1,23 +1,21 @@
 {
   "name": "mile-high-retro-pc",
-  "version": "0.1.0",
-  "description": "Mile High Retro + PC: storefront, eBay-forwarding listings, admin portal, contact inbox",
-  "main": "server.js",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Mile High Retro + PC: storefront, eBay-forwarding listings, admin portal, Discord alerts, weekly reports. Netlify + Supabase.",
+  "engines": { "node": ">=18" },
   "scripts": {
-    "start": "node server.js"
-  },
-  "engines": {
-    "node": ">=18"
+    "dev": "netlify dev",
+    "test": "node tests/smoke.js",
+    "import-json": "node scripts/import-json.js",
+    "create-admin": "node scripts/create-admin.js"
   },
   "dependencies": {
+    "@netlify/functions": "^2.8.2",
+    "@supabase/supabase-js": "^2.45.0",
     "express": "^4.21.2",
-    "nodemailer": "^6.9.16"
+    "nodemailer": "^6.9.16",
+    "serverless-http": "^3.2.0"
   },
-  "directories": {
-    "lib": "lib"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs"
+  "license": "ISC"
 }

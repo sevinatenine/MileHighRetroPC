@@ -48,3 +48,7 @@ code { background: var(--plastic); padding: 0 .3em; }
   .side nav { flex-direction: row; flex-wrap: wrap; }
   .two { grid-template-columns: 1fr; }
 }
+
+.stats > div { background: var(--snow); border: 2px solid var(--ink); border-radius: 2px; padding: 1rem 1.25rem; }
+.stats small { display: block; color: var(--muted); font-size: .85rem; }
+.content ul:not(.notifs) { padding-left: 1.2rem; }

@@ -93,3 +93,15 @@ textarea { resize: vertical; }
 .site-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding: 1.5rem clamp(1rem, 4vw, 3rem); background: var(--ink); color: var(--snow); }
 .site-foot p { margin: 0; }
 .site-foot a { color: var(--snow); }
+
+/* listing detail page */
+.listing-body h3 a { color: var(--ink); text-decoration: none; }
+.listing-body h3 a:hover { color: var(--red); text-decoration: underline; }
+.crumbs { color: var(--muted); font-size: .95rem; }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.detail-img { background: var(--panel); border: 2px solid var(--ink); aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden; }
+.detail-img img { width: 100%; height: 100%; object-fit: contain; }
+.price.big { font-size: 2rem; margin-top: 0 !important; padding-top: 0 !important; }
+.desc-full { white-space: pre-line; }
+.soldtag { display: inline-block; background: var(--ink); color: var(--snow); font-weight: 700; padding: .1rem .7rem; border-radius: 2px; }
+@media (max-width: 760px) { .detail-grid { grid-template-columns: 1fr; } }

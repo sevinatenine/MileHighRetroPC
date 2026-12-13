@@ -20,6 +20,7 @@
   }
 
   function poll() {
+    if (document.hidden) return;
     fetch('/admin/api/unread', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(function (r) {
         if (!r.ok || r.redirected) { clearInterval(timer); return null; }
@@ -41,5 +42,6 @@
   }
 
   poll();
-  timer = setInterval(poll, 30000);
+  timer = setInterval(poll, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
 })();
